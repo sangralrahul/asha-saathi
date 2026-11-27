@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 import crypto from 'node:crypto';
 
 import { createStore } from './store.js';
+import { kv, kvEnabled } from './kv.js';
 import { env, sarvamTranscribe, sarvamSpeak, postWebhook } from './providers.js';
 import { evaluate } from '../public/js/core/rules.js';
 import { LIMITS, SYMPTOM_BY_CODE } from '../public/js/core/parse.js';
@@ -18,11 +19,22 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const PUBLIC = path.join(ROOT, 'public');
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
-// On Vercel the code folder is read-only, so the store lives in /tmp (it resets when the instance sleeps).
+// On Vercel: the village's dates follow India time (Vercel runs on UTC), the code folder is
+// read-only so a copy without the shared store keeps data in /tmp, and several copies of
+// the server may run at once, so the shared store (server/kv.js) is what keeps them in step.
 const ON_VERCEL = Boolean(process.env.VERCEL);
-const store = createStore(process.env.DATA_DIR || (ON_VERCEL ? '/tmp/asha-saathi' : path.join(ROOT, 'data')));
+if (ON_VERCEL) process.env.TZ = process.env.APP_TZ || 'Asia/Kolkata';
+const store = createStore(process.env.DATA_DIR || (ON_VERCEL ? '/tmp/asha-saathi' : path.join(ROOT, 'data')), kvEnabled ? kv : null);
 // A serverless function can't hold a stream forever: close it before the limit and let the browser reconnect.
 const SSE_MAX_MS = Number(process.env.SSE_MAX_SECONDS || (ON_VERCEL ? 50 : 0)) * 1000;
+
+// With the shared store, one request at a time per copy, so two requests never overwrite each other's change.
+let queue = Promise.resolve();
+function exclusive(fn) {
+  const run = queue.then(fn, fn);
+  queue = run.catch(() => {});
+  return run;
+}
 
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
@@ -31,14 +43,38 @@ const MIME = {
 };
 
 // ---------- Server-Sent Events: the ANM dashboard and phones listen here ----------
-const listeners = new Set();
+// Every event is numbered. A browser that reconnects sends the last number it saw
+// (Last-Event-ID) and gets what it missed; with the shared store, each copy also
+// checks every 1.5 s for events another copy logged and passes them on.
+const listeners = new Set(); // { res, seq }
+const sse = (e) => `id: ${e.seq}\nevent: ${e.event}\ndata: ${JSON.stringify(e.data)}\n\n`;
+function sendNewEvents(conn) {
+  for (const e of store.eventsAfter(conn.seq)) {
+    conn.res.write(sse(e));
+    conn.seq = e.seq;
+  }
+}
 function broadcast(event, data) {
-  const msg = `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
-  for (const res of listeners) res.write(msg);
+  store.logEvent(event, data);
+  for (const conn of listeners) sendNewEvents(conn);
 }
 setInterval(() => {
-  for (const res of listeners) res.write(': ping\n\n');
+  for (const conn of listeners) conn.res.write(': ping\n\n');
 }, 25000).unref();
+let watcher = null;
+function watchSharedEvents() {
+  if (watcher || !store.shared) return;
+  watcher = setInterval(() => {
+    if (!listeners.size) {
+      clearInterval(watcher);
+      watcher = null;
+      return;
+    }
+    exclusive(async () => {
+      if (await store.pullIfNewer()) for (const conn of listeners) sendNewEvents(conn);
+    }).catch((err) => console.warn('[events]', err.message));
+  }, 1500);
+}
 
 // ---------- helpers ----------
 function send(res, status, body, headers = {}) {
@@ -132,7 +168,7 @@ function buildAlert(visit, body) {
 
 // ---------- API ----------
 const routes = {
-  'GET /api/health': () => ({ ok: true, uptime: Math.round(process.uptime()) }),
+  'GET /api/health': () => ({ ok: true, uptime: Math.round(process.uptime()), store: store.mode }),
 
   'GET /api/config': () => ({
     asha: store.seed.asha,
@@ -204,6 +240,9 @@ const routes = {
   },
 };
 
+// Routes that never read or change visits and alerts skip the shared store (speech can take seconds).
+const NO_STORE = new Set(['/api/health', '/api/stt', '/api/tts']);
+
 function matchRoute(method, pathname) {
   const exact = routes[`${method} ${pathname}`];
   if (exact) return { handler: exact, params: {} };
@@ -254,12 +293,18 @@ export async function handler(req, res) {
   const { pathname } = new URL(req.url, 'http://localhost');
   try {
     if (pathname === '/api/events' && req.method === 'GET') {
+      if (store.shared) await exclusive(() => store.pull());
       res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store, no-transform', connection: 'keep-alive', 'x-accel-buffering': 'no' });
       res.write(`retry: 1500\nevent: hello\ndata: ${JSON.stringify({ at: new Date().toISOString() })}\n\n`);
-      listeners.add(res);
+      // Resume after the last event the browser saw, unless the count went backwards (a fresh server).
+      const last = Number(req.headers['last-event-id']);
+      const conn = { res, seq: Number.isInteger(last) && last >= 0 && last <= store.seq ? last : store.seq };
+      listeners.add(conn);
+      sendNewEvents(conn);
+      watchSharedEvents();
       const timer = SSE_MAX_MS ? setTimeout(() => res.end(), SSE_MAX_MS) : null;
       req.on('close', () => {
-        listeners.delete(res);
+        listeners.delete(conn);
         if (timer) clearTimeout(timer);
       });
       return;
@@ -267,7 +312,17 @@ export async function handler(req, res) {
     if (pathname.startsWith('/api/')) {
       const route = matchRoute(req.method, pathname);
       if (!route) return send(res, 404, { error: 'not_found' });
-      const out = await route.handler(req);
+      const usesStore = store.shared && !NO_STORE.has(pathname);
+      const out = usesStore
+        ? await exclusive(async () => {
+            await store.pull();
+            try {
+              return await route.handler(req);
+            } finally {
+              await store.push();
+            }
+          })
+        : await route.handler(req);
       if (Array.isArray(out)) return send(res, out[0], out[1]);
       return send(res, 200, out);
     }

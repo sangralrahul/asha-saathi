@@ -28,16 +28,18 @@ Without a microphone, click any example sentence on the right of the phone, or t
 
 ### Live demo on Vercel
 
+**Live:** https://asha-saathi-dun.vercel.app — open [`/demo`](https://asha-saathi-dun.vercel.app/demo) to see the phone and the ANM dashboard side by side.
+
 [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fsangralrahul%2Fasha-saathi)
 
-The same server code also runs on Vercel, with no settings to change: Vercel serves `public/` and sends everything else to `api/index.js`, which hands each request to the handler in `server/server.js`. Open `/demo` on the live link to see the phone and the ANM dashboard side by side.
+The same server code runs on Vercel: Vercel serves `public/` and sends everything else to `api/index.js`, which hands each request to the handler in `server/server.js`.
 
-Two differences from Docker, both from how Vercel runs code:
+Vercel can run several copies of the server at once, and each copy has its own memory. So that a phone and a dashboard landing on different copies still see the same visits and alerts, connect a free Upstash Redis database: in the Vercel project, open **Storage**, create **Upstash for Redis**, connect it to the project, then redeploy. Vercel adds `KV_REST_API_URL` and `KV_REST_API_TOKEN`, and the server keeps one shared record there (`server/kv.js`, no npm package). `/api/health` shows `"store":"shared"` when it is on.
 
-- Visits are kept in the function's memory (and `/tmp`), so they reset to the demo village when Vercel puts the app to sleep.
-- The live connection to the ANM dashboard is reopened every 50 seconds; the dashboard reloads its list each time, so no alert is missed.
+What still differs from Docker:
 
-Docker is the full version; the Vercel link is for trying it in a browser.
+- The shared record starts a fresh demo village each day (India time), and **डेमो रीसेट / Reset demo** on the dashboard clears it at any time.
+- Vercel ends the live connection every 50 seconds; the browser reconnects at once and is sent any alert it missed.
 
 ## The one flow, end to end
 
@@ -121,7 +123,8 @@ All optional. Copy `.env.example` to `.env`, fill in what you have, and run `doc
 ## Tests
 
 ```bash
-npm test        # 34 tests: parser, danger rules, vaccines, and the server booted with no keys
+npm test        # 37 tests: parser, danger rules, vaccines, the server booted with no keys,
+                # and two server copies sharing one store, as on Vercel
 ```
 
 GitHub Actions runs the tests and the exact judge check: a fresh clone with no `.env`, then `docker compose up`, port 3000 serving the app, and a high-BP visit raising an alert.
@@ -129,7 +132,7 @@ GitHub Actions runs the tests and the exact judge check: a fresh clone with no `
 ## Project layout
 
 ```
-server/            server.js (HTTP + SSE), store.js (JSON file), providers.js (Sarvam, webhook), seed.js (demo village)
+server/            server.js (HTTP + SSE), store.js (JSON file, or shared), kv.js (Upstash REST), providers.js (Sarvam, webhook), seed.js (demo village)
 api/index.js       Vercel entry: the same handler as server.js      vercel.json  Vercel settings
 public/index.html  ASHA phone app      public/anm.html  ANM dashboard      public/demo.html  side by side
 public/js/core/    parse.js, numbers.js, text.js (Hindi understanding) · rules.js (danger signs) · speak.js · vaccines.js
