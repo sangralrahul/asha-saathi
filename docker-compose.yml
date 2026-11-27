@@ -1,0 +1,16 @@
+# docker compose up  →  http://localhost:3000
+# No .env file and no API keys are needed. Every key below is optional;
+# see .env.example for what each one adds.
+services:
+  app:
+    build: .
+    image: asha-saathi
+    ports:
+      - "3000:3000"
+    environment:
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_STT_MODEL: ${SARVAM_STT_MODEL:-saaras:v4}
+      SARVAM_TTS_MODEL: ${SARVAM_TTS_MODEL:-bulbul:v3}
+      SARVAM_TTS_SPEAKER: ${SARVAM_TTS_SPEAKER:-priya}
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-}
+    restart: unless-stopped

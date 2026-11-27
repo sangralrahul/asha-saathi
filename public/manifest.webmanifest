@@ -1,0 +1,17 @@
+{
+  "name": "आशा साथी — Asha Saathi",
+  "short_name": "आशा साथी",
+  "description": "Speak the home visit. Hear it back. Danger signs reach the ANM the same day.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#1f3a93",
+  "lang": "hi",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ]
+}

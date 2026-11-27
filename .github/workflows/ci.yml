@@ -1,0 +1,43 @@
+name: CI
+on:
+  push:
+  pull_request:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm test
+
+  docker-compose:
+    # The same check the judges run: a fresh clone, no .env, no keys.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose up (no .env, no API keys)
+        run: docker compose up -d --build
+      - name: Wait until the app answers on port 3000
+        run: |
+          for i in $(seq 1 40); do
+            curl -fsS http://localhost:3000/api/health && exit 0
+            sleep 2
+          done
+          exit 1
+      - name: Port 3000 shows the app, not a default server page
+        run: curl -fsS http://localhost:3000/ | grep -q "Asha Saathi"
+      - name: Save a high-BP visit and alert the ANM through the API
+        run: |
+          curl -fsS -X POST http://localhost:3000/api/visits -H 'content-type: application/json' \
+            -d '{"id":"ci-1","name":{"text":"सुनीता देवी"},"beneficiaryId":"w1","month":7,"bp":{"sys":150,"dia":100},"symptoms":["swelling_feet"]}' \
+            | tee /tmp/visit.json | grep -q '"level":"refer"'
+          curl -fsS -X POST http://localhost:3000/api/alerts -H 'content-type: application/json' \
+            -d '{"visitId":"ci-1"}' | grep -q '"visitId":"ci-1"'
+      - name: Logs
+        if: always()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down

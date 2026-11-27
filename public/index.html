@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>आशा साथी — Asha Saathi</title>
+  <meta name="description" content="ASHA workers speak their home-visit notes in Hindi. Asha Saathi fills the record, reads it back, flags danger signs and alerts the ANM.">
+  <meta name="theme-color" content="#1f3a93">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+  <link rel="preload" href="/fonts/mukta-devanagari-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+  <div class="stage">
+    <main class="phone" id="phone" data-state="idle" data-listening="false">
+      <header class="bar">
+        <div class="brand">
+          <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f3a93"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="15.5" y="7.5" width="9" height="16" rx="4.5"/><path d="M11 19.5a9 9 0 0 0 18 0"/><path d="M20 28.5v4"/></g><circle cx="32.5" cy="8" r="5" fill="#13804a" stroke="#fff" stroke-width="2"/></svg>
+          <div><strong>आशा साथी</strong><span>Asha Saathi</span></div>
+        </div>
+        <div class="bar-right">
+          <button class="lang" id="langBtn" type="button" aria-label="Switch language / भाषा बदलें">English</button>
+          <span class="net" id="net" role="status"><i></i><b id="netText">ऑनलाइन</b></span>
+        </div>
+      </header>
+      <p class="who" id="who">रीना देवी, आशा — रामपुर</p>
+
+      <section class="talk" aria-live="polite">
+        <div class="say" id="say"><p class="hi"></p><p class="en"></p><p class="example" id="example" hidden></p></div>
+        <p class="heard" id="heard" hidden></p>
+        <article class="card" id="card" hidden></article>
+        <div class="danger-box" id="danger" hidden></div>
+        <div class="vaccines" id="vaccines" hidden></div>
+        <div class="choices" id="choices"></div>
+      </section>
+
+      <section class="today" aria-labelledby="todayTitle">
+        <h2 id="todayTitle">आज के विज़िट</h2>
+        <ol id="todayList"></ol>
+      </section>
+
+      <footer class="dock">
+        <button class="mic" id="mic" type="button" aria-label="बोलने के लिए दबाइए / Tap to speak">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v1a7 7 0 0 0 14 0v-1"/><path d="M12 18v4"/></svg>
+        </button>
+        <p class="mic-hint" id="micHint">दबाइए और बोलिए <small>Tap and speak</small></p>
+        <form class="type" id="typeForm" autocomplete="off">
+          <input id="typeInput" type="text" enterkeyhint="send" placeholder="या यहाँ लिखिए" aria-label="Type instead of speaking">
+          <button type="submit">भेजें</button>
+        </form>
+      </footer>
+      <div class="toast" id="toast" role="status"></div>
+    </main>
+
+    <details class="guide" id="guide" open>
+      <summary><h1>Asha Saathi</h1></summary>
+      <p class="lede">An ASHA speaks her home-visit notes in Hindi. The app fills the record, reads it back for a yes, and flags danger signs to the ANM.</p>
+
+      <h2>Try it without a microphone</h2>
+      <ul class="samples" id="samples"></ul>
+
+      <h2>See the ANM's side</h2>
+      <p>The <a href="/anm" target="_blank" rel="noopener">ANM dashboard</a> receives alerts live. The <a href="/demo">side-by-side view</a> shows the phone and the dashboard together.</p>
+
+      <h2>Voice</h2>
+      <p class="engine" id="engine"></p>
+      <label class="sim"><input type="checkbox" id="simOffline"> <span>Simulate no internet. Visits and alerts wait on the phone and go out when you untick this.</span></label>
+
+      <p class="fine">Not a diagnostic device. It flags the danger signs NHM training already teaches (BP 140/90 or above, bleeding, fits, severe anaemia and others) and tells the ASHA where to refer. Thresholds live in <code>public/js/core/rules.js</code>.</p>
+    </details>
+  </div>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

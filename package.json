@@ -1,0 +1,14 @@
+{
+  "name": "asha-saathi",
+  "version": "1.0.0",
+  "description": "Voice-first home-visit records for ASHA workers: speak the visit, hear it back, flag danger signs, alert the ANM.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node server/server.js",
+    "dev": "node --watch server/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

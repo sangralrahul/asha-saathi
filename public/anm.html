@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="hi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ANM डैशबोर्ड — Asha Saathi</title>
+  <meta name="theme-color" content="#1f3a93">
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/anm.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#1f3a93"/><g fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"><rect x="15.5" y="7.5" width="9" height="16" rx="4.5"/><path d="M11 19.5a9 9 0 0 0 18 0"/><path d="M20 28.5v4"/></g><circle cx="32.5" cy="8" r="5" fill="#13804a" stroke="#fff" stroke-width="2"/></svg>
+      <div>
+        <h1>ANM डैशबोर्ड</h1>
+        <p id="who">Asha Saathi — ANM dashboard</p>
+      </div>
+    </div>
+    <div class="tools">
+      <span class="live" id="live"><i></i><b>लाइव</b></span>
+      <button type="button" id="soundBtn" class="tool">आवाज़ चालू करें <small>Sound on</small></button>
+      <button type="button" id="resetBtn" class="tool">डेमो रीसेट <small>Reset demo</small></button>
+    </div>
+  </header>
+
+  <p class="summary" id="summary" aria-live="polite"></p>
+
+  <main class="cols">
+    <section class="alerts" aria-labelledby="alertsTitle">
+      <h2 id="alertsTitle">अलर्ट <small>Alerts from ASHAs, newest first</small></h2>
+      <div id="alertList"></div>
+    </section>
+
+    <section class="register" aria-labelledby="regTitle">
+      <h2 id="regTitle">आज का रजिस्टर <small>Today's visits, filled by voice</small></h2>
+      <table>
+        <thead><tr><th>समय</th><th>नाम</th><th>महीना</th><th>बीपी</th><th>दिक्कत</th><th><span class="sr">Sticker</span></th></tr></thead>
+        <tbody id="visitRows"></tbody>
+      </table>
+
+      <h2 class="hrp-title">लाल स्टिकर सूची <small>High-risk pregnancies to follow up (PMSMA red sticker)</small></h2>
+      <ol class="hrp" id="hrpList"></ol>
+    </section>
+  </main>
+  <script type="module" src="/js/anm.js"></script>
+</body>
+</html>
